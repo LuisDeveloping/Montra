@@ -1,0 +1,4 @@
+-r requirements.txt
+pytest==9.2.0
+# Requerido por el TestClient de FastAPI para las pruebas de integración.
+httpx==0.29.0

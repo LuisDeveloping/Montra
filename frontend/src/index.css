@@ -1,0 +1,294 @@
+@import 'tailwindcss';
+
+/* Montra: papel de billete, tinta verde bosque. Un único gesto llamativo: el guilloche del saldo total. */
+@theme {
+  --font-sans: 'Schibsted Grotesk', ui-sans-serif, system-ui, sans-serif;
+
+  --color-paper: #edf1ec;
+  --color-paper-deep: #e2e8e1;
+  --color-surface: #ffffff;
+  --color-ink: #15241d;
+  --color-ink-soft: #4b5a52;
+  --color-ink-faint: #7b8a81;
+  --color-line: #d3dcd4;
+  --color-line-soft: #e6ece6;
+
+  --color-green: #1e5a43;
+  --color-green-deep: #154533;
+  --color-green-soft: #dbe8df;
+  --color-carmine: #a3343c;
+  --color-carmine-soft: #f4e2e2;
+  --color-gold: #a9823a;
+  --color-gold-soft: #f1e8d6;
+
+  --radius-card: 14px;
+  --radius-hero: 22px;
+  --radius-field: 10px;
+
+  --ease-out-soft: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+@layer base {
+  html {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    min-height: 100dvh;
+  }
+
+  ::selection {
+    background: var(--color-green-soft);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-green);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@layer components {
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    height: 2.75rem;
+    padding-inline: 1.15rem;
+    border-radius: 999px;
+    font-weight: 600;
+    font-size: 0.9375rem;
+    white-space: nowrap;
+    transition:
+      background-color 150ms,
+      color 150ms,
+      border-color 150ms;
+    cursor: pointer;
+  }
+  .btn:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+  }
+  .btn-primary {
+    background: var(--color-green);
+    color: #fff;
+  }
+  .btn-primary:not(:disabled):hover {
+    background: var(--color-green-deep);
+  }
+  .btn-quiet {
+    background: transparent;
+    color: var(--color-ink);
+    border: 1px solid var(--color-line);
+  }
+  .btn-quiet:not(:disabled):hover {
+    border-color: var(--color-ink-faint);
+  }
+  .btn-danger {
+    background: var(--color-carmine);
+    color: #fff;
+  }
+  .btn-danger:not(:disabled):hover {
+    background: #8a2a31;
+  }
+  .btn-sm {
+    height: 2.25rem;
+    padding-inline: 0.9rem;
+    font-size: 0.875rem;
+  }
+
+  .icon-btn {
+    display: inline-grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 999px;
+    color: var(--color-ink-soft);
+    transition:
+      background-color 150ms,
+      color 150ms;
+    cursor: pointer;
+  }
+  .icon-btn:hover {
+    background: var(--color-paper);
+    color: var(--color-ink);
+  }
+  .icon-btn:disabled {
+    cursor: not-allowed;
+    opacity: 0.4;
+  }
+
+  .field {
+    display: grid;
+    gap: 0.4rem;
+  }
+  .field-label {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--color-ink-soft);
+  }
+  .field-hint {
+    font-size: 0.8125rem;
+    color: var(--color-ink-faint);
+  }
+  .field-error {
+    font-size: 0.8125rem;
+    color: var(--color-carmine);
+  }
+  .input {
+    width: 100%;
+    height: 2.75rem;
+    padding-inline: 0.85rem;
+    border-radius: var(--radius-field);
+    border: 1px solid var(--color-line);
+    background: var(--color-surface);
+    color: var(--color-ink);
+    font-size: 0.9375rem;
+    transition: border-color 150ms;
+  }
+  .input::placeholder {
+    color: var(--color-ink-faint);
+  }
+  .input:hover {
+    border-color: var(--color-ink-faint);
+  }
+  .input:focus-visible {
+    outline: none;
+    border-color: var(--color-green);
+    box-shadow: 0 0 0 3px var(--color-green-soft);
+  }
+  .input[aria-invalid='true'] {
+    border-color: var(--color-carmine);
+  }
+  select.input {
+    appearance: none;
+    padding-right: 2.25rem;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%234b5a52' stroke-width='1.6' viewBox='0 0 12 12'%3E%3Cpath d='m3 4.5 3 3 3-3'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.85rem center;
+  }
+
+  .panel {
+    background: var(--color-surface);
+    border: 1px solid var(--color-line-soft);
+    border-radius: var(--radius-card);
+  }
+
+  .amount {
+    font-variant-numeric: tabular-nums lining-nums;
+    letter-spacing: -0.01em;
+  }
+
+  .segmented {
+    display: inline-flex;
+    padding: 3px;
+    gap: 2px;
+    border-radius: 999px;
+    background: var(--color-paper);
+    border: 1px solid var(--color-line-soft);
+  }
+  .segmented button {
+    height: 2rem;
+    padding-inline: 0.9rem;
+    border-radius: 999px;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--color-ink-soft);
+    cursor: pointer;
+  }
+  .segmented button[aria-pressed='true'] {
+    background: var(--color-surface);
+    color: var(--color-ink);
+    font-weight: 600;
+    box-shadow: 0 1px 2px rgb(21 36 29 / 0.08);
+  }
+
+  .chip {
+    height: 2rem;
+    padding-inline: 0.85rem;
+    border-radius: 999px;
+    border: 1px solid var(--color-line);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--color-ink-soft);
+    cursor: pointer;
+  }
+  .chip[aria-pressed='true'] {
+    background: var(--color-ink);
+    border-color: var(--color-ink);
+    color: var(--color-paper);
+  }
+}
+
+/* Diálogos nativos */
+dialog.sheet {
+  margin: auto;
+  width: min(30rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  padding: 0;
+  border: none;
+  border-radius: 18px;
+  background: var(--color-surface);
+  color: var(--color-ink);
+  box-shadow: 0 24px 60px -20px rgb(21 36 29 / 0.35);
+}
+dialog.sheet::backdrop {
+  background: rgb(21 36 29 / 0.38);
+}
+dialog.sheet[open] {
+  animation: sheet-in 220ms var(--ease-out-soft);
+}
+@keyframes sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+}
+
+/* Revelado del saldo total: el único movimiento no provocado por el usuario. */
+@keyframes guilloche-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.guilloche path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  animation: guilloche-draw 1600ms var(--ease-out-soft) both;
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+.toast {
+  animation: toast-in 200ms var(--ease-out-soft);
+}
+
+@keyframes pulse-soft {
+  50% {
+    opacity: 0.45;
+  }
+}
+.skeleton {
+  border-radius: 8px;
+  background: var(--color-paper-deep);
+  animation: pulse-soft 1.4s ease-in-out infinite;
+}

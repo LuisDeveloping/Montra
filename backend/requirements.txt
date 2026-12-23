@@ -1,0 +1,11 @@
+# Aprobadas: T-02 (SQLAlchemy 2 + Alembic) y aprobación de Luis del 11-dic-2026.
+fastapi==0.167.0
+uvicorn[standard]==0.56.0
+pydantic==2.14.4
+pydantic-settings==2.16.4
+SQLAlchemy==2.1.10
+alembic==1.20.1
+psycopg[binary]==3.3.10
+PyJWT[crypto]==2.15.1
+# Datos de zonas horarias: Windows no trae la base IANA (America/Costa_Rica, RN-15).
+tzdata==2026.6
