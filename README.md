@@ -37,7 +37,7 @@ ingresos, gastos, sobres de ahorro y objetivos, con montos exactos al céntimo.
 | **Movimientos** | Registrar, editar y eliminar ingresos y gastos por categoría. Un historial unificado reúne movimientos y transferencias de ahorro, con filtros por tipo y banco, búsqueda y paginación. |
 | **Cuentas** | Una cuenta por banco (BN y BAC) con su saldo inicial. El saldo actual se calcula a partir del historial. |
 | **Ahorro BN: sobres** | Separar dinero en sobres, con depósitos y retiros parciales. |
-| **Ahorro BAC: objetivos** | Metas con monto objetivo y avance. Al retirar todo, el objetivo se cierra. |
+| **Ahorro BAC: objetivos** | Objetivos con fecha de vencimiento opcional; el dinero entra desde la Planilla. El único retiro es total y cierra el objetivo. |
 | **Reglas de negocio** | Ninguna operación puede dejar un saldo en negativo, ni borrar una cuenta con historial o un sobre con dinero. Cada bloqueo devuelve un `409` con un código y un mensaje claros. |
 
 > [!NOTE]
@@ -168,7 +168,7 @@ Todos los endpoints viven bajo `/api/v1`. La documentación interactiva (OpenAPI
 | `GET` · `PATCH` · `DELETE` | `/movements/{id}` | Consultar, editar y eliminar un movimiento |
 | `DELETE` | `/transfers/{id}` | Revertir una transferencia de ahorro |
 | `GET` | `/savings/bn` | Sobres del BN con sus saldos |
-| `GET` | `/savings/bac` | Objetivos del BAC con su avance |
+| `GET` | `/savings/bac` | Objetivos del BAC con sus saldos |
 | `POST` | `/envelopes` | Crear un sobre |
 | `PATCH` · `DELETE` | `/envelopes/{id}` | Editar y eliminar un sobre |
 | `POST` | `/envelopes/{id}/deposit` | Depositar en un sobre |
