@@ -74,15 +74,21 @@ class TransferInfo(BaseModel):
     closes_goal: bool
 
 
+class AccountTransferInfo(BaseModel):
+    from_account: AccountRef
+    to_account: AccountRef
+
+
 class HistoryItem(BaseModel):
     id: UUID
-    type: Literal["income", "expense", "transfer"]
+    type: Literal["income", "expense", "transfer", "account_transfer"]
     account: AccountRef
     amount: MoneyOut
     category: CategoryRef | None
     description: str | None
     occurred_on: date
     transfer: TransferInfo | None
+    account_transfer: AccountTransferInfo | None = None
 
 
 class HistoryPage(BaseModel):

@@ -32,11 +32,16 @@ def account_balance(
     initial_balance: Decimal,
     movements: Iterable[tuple[MovementKind, Decimal]],
     transfers: Iterable[tuple[TransferDirection, Decimal]],
+    account_transfers_in: Iterable[Decimal] = (),
+    account_transfers_out: Iterable[Decimal] = (),
 ) -> Decimal:
-    """RN-02: saldo inicial + ingresos − gastos − enviado a ahorros + vuelto de ahorros."""
+    """RN-02: saldo inicial + ingresos − gastos − enviado a ahorros + vuelto de ahorros
+    + recibido de la otra cuenta − enviado a la otra cuenta (v1.1)."""
     total = initial_balance
     total += sum((movement_effect(k, a) for k, a in movements), ZERO)
     total += sum((transfer_account_effect(d, a) for d, a in transfers), ZERO)
+    total += sum(account_transfers_in, ZERO)
+    total -= sum(account_transfers_out, ZERO)
     return total
 
 

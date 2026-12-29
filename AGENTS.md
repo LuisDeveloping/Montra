@@ -58,7 +58,9 @@ npm run lint                           # oxlint
 - **Modelo del dominio:**
   - Hay una cuenta por banco.
   - Los sobres pertenecen al BN y los objetivos al BAC.
-  - Las transferencias solo mueven dinero entre una cuenta y su propio ahorro. No existen transferencias entre cuentas.
+  - Hay dos tipos de transferencia, y ninguno cuenta como ingreso ni gasto:
+    - **interna** (tabla `transfers`): entre una cuenta y su propio ahorro;
+    - **entre cuentas** (tabla `account_transfers`, v1.1): entre la cuenta del BN y la del BAC. Para borrarla hay que comprobar que la cuenta de destino no quede en negativo.
 - **Bloqueos (409):** sus códigos están en `errors.py` y `domain/rules.py`. Entre ellos:
   - `closing_transfer_locked`: no se puede borrar el retiro que cerró un objetivo.
   - `savings_deleted`: no se puede borrar una transferencia de un sobre u objetivo eliminado.
@@ -106,8 +108,8 @@ npm run lint                           # oxlint
 
 ## Verificación
 - Backend:
-  - `pytest` debe pasar completo: hoy son 53 pruebas unitarias.
-  - Si el cambio toca la base o los routers, corre también `$env:RUN_INTEGRATION=1; pytest` (hoy son 62 en total).
+  - `pytest` debe pasar completo: hoy son 58 pruebas unitarias.
+  - Si el cambio toca la base o los routers, corre también `$env:RUN_INTEGRATION=1; pytest` (hoy son 69 en total).
 - Frontend: `npm run build` sin errores y `npm run lint` sin errores nuevos.
 - Endpoints: revisa `/docs` (OpenAPI) y prueba los casos de error (401, 404, 409, 422).
 - Esquema: después de una migración, revisa los advisors de Supabase (seguridad y rendimiento).

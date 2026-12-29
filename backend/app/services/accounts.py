@@ -92,6 +92,7 @@ def delete_account(session: Session, user_id: UUID, account_id: UUID) -> None:
     rules.check_account_delete(
         has_movements=repo.has_movements(session, user_id, account.id),
         has_savings=repo.has_savings(session, user_id, account.id),
+        has_account_transfers=repo.has_account_transfers(session, user_id, account.id),
     )
     session.delete(account)
     session.flush()

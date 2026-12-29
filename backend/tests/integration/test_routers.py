@@ -1,4 +1,4 @@
-"""Integración por router: cuentas, categorías, movimientos, ahorros y resumen."""
+"""Integración por router: cuentas, categorías, movimientos, ahorros, resumen y transferencias entre cuentas."""
 
 from datetime import timedelta
 
@@ -238,3 +238,70 @@ def test_summary(api: Api, category_ids: dict[str, int]) -> None:
 
     accounts = {a["bank"]: a for a in api.get("/accounts").json()}
     assert accounts["BN"]["month_income"] == "30000.00" and accounts["BN"]["month_expense"] == "2000.00"
+
+
+# --- v1.1: transferencias entre cuentas -------------------------------------------------
+def test_account_transfers_flow(api: Api, other_api: Api, category_ids: dict[str, int]) -> None:
+    bn = make_account(api, "BN")
+    bac = make_account(api, "BAC")
+    income(api, bac["id"], "100000.00", category_ids)
+    summary_before = api.get("/summary").json()
+
+    def transfer(src: str, dst: str, amount: str, **extra: str):  # type: ignore[no-untyped-def]
+        return api.post("/account-transfers", {"from_account_id": src, "to_account_id": dst, "amount": amount, **extra})
+
+    # RN-62: no más de lo que tiene el origen; RN-61: cuentas distintas.
+    assert code(transfer(bac["id"], bn["id"], "100000.01")) == "insufficient_balance"
+    r = transfer(bac["id"], bac["id"], "10.00")
+    assert r.status_code == 422 and r.json()["error"]["details"][0]["field"] == "to_account_id"
+
+    r = transfer(bac["id"], bn["id"], "60000.00", description="Para el marchamo")
+    assert r.status_code == 201, r.text
+    at = r.json()
+    assert at["amount"] == "60000.00" and at["occurred_on"] == today_cr().isoformat()
+    assert transfer(bn["id"], bac["id"], "10000.00").status_code == 201
+
+    # Saldos: BAC 100 000 − 60 000 + 10 000; BN 60 000 − 10 000.
+    accounts = {a["bank"]: a for a in api.get("/accounts").json()}
+    assert accounts["BAC"]["balance"] == "50000.00" and accounts["BN"]["balance"] == "50000.00"
+    # RN-60: no cuenta en Entradas y Salidas ni en las métricas; el saldo total no cambia.
+    assert accounts["BN"]["month_income"] == "0.00" and accounts["BAC"]["month_expense"] == "0.00"
+    summary_after = api.get("/summary").json()
+    assert summary_after["total_balance"] == summary_before["total_balance"]
+    assert summary_after["month"] == summary_before["month"]
+
+    # RF-62: historial solo en "Todos"; bank por origen o destino; q por descripción.
+    items = api.get("/movements").json()["items"]
+    item = next(i for i in items if i["id"] == at["id"])
+    assert item["type"] == "account_transfer" and item["category"] is None and item["transfer"] is None
+    assert item["account"]["bank"] == "BAC"
+    assert item["account_transfer"]["from_account"]["id"] == bac["id"]
+    assert item["account_transfer"]["to_account"]["id"] == bn["id"]
+    assert next(i for i in items if i["type"] == "income")["account_transfer"] is None
+    assert api.get("/movements", params={"type": "income"}).json()["total"] == 1
+    assert api.get("/movements", params={"type": "expense"}).json()["total"] == 0
+    assert api.get("/movements", params={"bank": "BN"}).json()["total"] == 2
+    assert api.get("/movements", params={"q": "marchamo"}).json()["total"] == 1
+
+    # Aislamiento y RN-43: otra persona no ve ni borra; la cuenta con transferencias no se elimina.
+    assert other_api.delete(f"/account-transfers/{at['id']}").status_code == 404
+    assert code(api.delete(f"/accounts/{bn['id']}")) == "account_has_transfers"
+
+    # RN-63: eliminar se bloquea si el destino quedaría negativo.
+    api.post(
+        "/movements",
+        {"account_id": bn["id"], "kind": "expense", "amount": "45000.00", "category_id": category_ids["Salud"]},
+    )
+    assert code(api.delete(f"/account-transfers/{at['id']}")) == "negative_balance"
+    income(api, bn["id"], "60000.00", category_ids)
+    assert api.delete(f"/account-transfers/{at['id']}").status_code == 204
+    assert api.delete(f"/account-transfers/{at['id']}").status_code == 404
+    accounts = {a["bank"]: a for a in api.get("/accounts").json()}
+    assert accounts["BAC"]["balance"] == "110000.00" and accounts["BN"]["balance"] == "5000.00"
+
+
+def test_account_transfer_to_unknown_account_is_404(api: Api, other_api: Api) -> None:
+    bn = make_account(api, "BN")
+    foreign = make_account(other_api, "BAC")
+    r = api.post("/account-transfers", {"from_account_id": bn["id"], "to_account_id": foreign["id"], "amount": "1.00"})
+    assert r.status_code == 404

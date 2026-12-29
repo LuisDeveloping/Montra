@@ -36,6 +36,7 @@ ingresos, gastos, sobres de ahorro y objetivos, con montos exactos al céntimo.
 | **Resumen** | Saldo total, ingresos y gastos del mes y lo disponible para ahorrar. |
 | **Movimientos** | Registrar, editar y eliminar ingresos y gastos por categoría. Un historial unificado reúne movimientos y transferencias de ahorro, con filtros por tipo y banco, búsqueda y paginación. |
 | **Cuentas** | Una cuenta por banco (BN y BAC) con su saldo inicial. El saldo actual se calcula a partir del historial. |
+| **Transferencias entre cuentas** | Mover dinero entre la cuenta del BN y la Planilla del BAC, en ambas direcciones. No cuenta como ingreso ni gasto. |
 | **Ahorro BN: sobres** | Separar dinero en sobres, con depósitos y retiros parciales. |
 | **Ahorro BAC: objetivos** | Objetivos con fecha de vencimiento opcional; el dinero entra desde la Planilla. El único retiro es total y cierra el objetivo. |
 | **Reglas de negocio** | Ninguna operación puede dejar un saldo en negativo, ni borrar una cuenta con historial o un sobre con dinero. Cada bloqueo devuelve un `409` con un código y un mensaje claros. |
@@ -156,7 +157,7 @@ Crea tu usuario en Supabase, en **Authentication → Users → Add user**. Despu
 Todos los endpoints viven bajo `/api/v1`. La documentación interactiva (OpenAPI) está en `http://localhost:8000/docs`.
 
 <details>
-<summary><strong>Ver los 23 endpoints</strong></summary>
+<summary><strong>Ver los 25 endpoints</strong></summary>
 
 | Método | Ruta | Descripción |
 | --- | --- | --- |
@@ -167,6 +168,8 @@ Todos los endpoints viven bajo `/api/v1`. La documentación interactiva (OpenAPI
 | `GET` · `POST` | `/movements` | Historial unificado y registro de movimientos |
 | `GET` · `PATCH` · `DELETE` | `/movements/{id}` | Consultar, editar y eliminar un movimiento |
 | `DELETE` | `/transfers/{id}` | Revertir una transferencia de ahorro |
+| `POST` | `/account-transfers` | Transferir entre la cuenta del BN y la del BAC |
+| `DELETE` | `/account-transfers/{id}` | Revertir una transferencia entre cuentas |
 | `GET` | `/savings/bn` | Sobres del BN con sus saldos |
 | `GET` | `/savings/bac` | Objetivos del BAC con sus saldos |
 | `POST` | `/envelopes` | Crear un sobre |

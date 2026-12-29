@@ -1,8 +1,9 @@
 import { useState, type FormEvent } from 'react'
+import { AccountTransferForm } from '../components/AccountTransferForm'
 import { BankTag } from '../components/BankTag'
 import { ConfirmDialog, Dialog } from '../components/Dialog'
 import { AmountInput, Field } from '../components/fields'
-import { IconLock, IconPencil, IconPlus, IconTrash } from '../components/icons'
+import { IconLock, IconPencil, IconPlus, IconTransfer, IconTrash } from '../components/icons'
 import { PageHeader } from '../components/Layout'
 import { EmptyState, ErrorState, FormError } from '../components/States'
 import { api, ApiError } from '../lib/api'
@@ -17,6 +18,7 @@ export function AccountsPage() {
   const [creating, setCreating] = useState(false)
   const [editing, setEditing] = useState<Account | null>(null)
   const [deleting, setDeleting] = useState<Account | null>(null)
+  const [transferring, setTransferring] = useState(false)
 
   const existing = new Set(accounts.data?.map((a) => a.bank))
 
@@ -26,14 +28,21 @@ export function AccountsPage() {
         title="Cuentas"
         description="El saldo de cada cuenta se calcula con su saldo inicial y los movimientos que registres."
         action={
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={() => setCreating(true)}
-            disabled={existing.has('BN') && existing.has('BAC')}
-          >
-            <IconPlus size={17} /> Agregar cuenta
-          </button>
+          <div className="flex flex-wrap gap-3">
+            {existing.has('BN') && existing.has('BAC') && (
+              <button type="button" className="btn btn-quiet" onClick={() => setTransferring(true)}>
+                <IconTransfer size={17} /> Transferir entre cuentas
+              </button>
+            )}
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => setCreating(true)}
+              disabled={existing.has('BN') && existing.has('BAC')}
+            >
+              <IconPlus size={17} /> Agregar cuenta
+            </button>
+          </div>
         }
       />
 
@@ -93,6 +102,14 @@ export function AccountsPage() {
       </Dialog>
       <Dialog open={editing !== null} onClose={() => setEditing(null)} title="Editar cuenta">
         {editing && <EditAccountForm account={editing} onDone={() => setEditing(null)} />}
+      </Dialog>
+      <Dialog
+        open={transferring}
+        onClose={() => setTransferring(false)}
+        title="Transferir entre cuentas"
+        description="Mueve dinero entre la cuenta del BN y la Planilla del BAC."
+      >
+        {transferring && <AccountTransferForm onDone={() => setTransferring(false)} />}
       </Dialog>
       <DeleteAccount account={deleting} onClose={() => setDeleting(null)} />
     </>
@@ -303,7 +320,7 @@ function DeleteAccount({ account, onClose }: { account: Account | null; onClose:
     <ConfirmDialog
       open={account !== null}
       title={`Eliminar ${account?.name ?? 'cuenta'}`}
-      message="Solo se puede eliminar una cuenta sin movimientos, sobres ni objetivos."
+      message="Solo se puede eliminar una cuenta sin movimientos, transferencias entre cuentas, sobres ni objetivos."
       confirmLabel="Eliminar cuenta"
       danger
       busy={busy}

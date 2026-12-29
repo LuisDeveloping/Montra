@@ -43,6 +43,18 @@ def test_account_balance_rn02() -> None:
     assert balance == D("81000.00")
 
 
+def test_account_balance_with_account_transfers_v11() -> None:
+    # 81 000 del caso anterior + 5 000 recibidos de la otra cuenta − 20 000 enviados
+    balance = account_balance(
+        D("30000.00"),
+        [(K.INCOME, D("60000.00")), (K.EXPENSE, D("2000.00"))],
+        [(T.TO_SAVINGS, D("10000.00")), (T.FROM_SAVINGS, D("3000.00"))],
+        account_transfers_in=[D("5000.00")],
+        account_transfers_out=[D("20000.00")],
+    )
+    assert balance == D("66000.00")
+
+
 def test_savings_balance_rn03() -> None:
     assert savings_balance([]) == D("0.00")
     assert savings_balance([(T.TO_SAVINGS, D("10000")), (T.TO_SAVINGS, D("5000")), (T.FROM_SAVINGS, D("2500"))]) == D(

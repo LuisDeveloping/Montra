@@ -14,6 +14,7 @@ BUSINESS_MESSAGES: dict[str, str] = {
     "duplicate_bank": "Ya existe una cuenta de ese banco.",
     "duplicate_name": "Ya existe uno activo con ese nombre.",
     "account_has_movements": "La cuenta tiene movimientos y no se puede eliminar.",
+    "account_has_transfers": "La cuenta tiene transferencias entre cuentas y no se puede eliminar.",
     "account_has_savings": "La cuenta tiene sobres u objetivos y no se puede eliminar.",
     "envelope_not_empty": "El sobre tiene saldo. Sácalo antes de eliminarlo.",
     "goal_not_empty": "El objetivo tiene saldo y no se puede eliminar.",

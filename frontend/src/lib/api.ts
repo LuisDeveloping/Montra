@@ -1,6 +1,8 @@
 import { supabase } from './supabase'
 import type {
   Account,
+  AccountTransfer,
+  AccountTransferInput,
   Bank,
   Category,
   Envelope,
@@ -122,4 +124,7 @@ export const api = {
     request<Transfer>('POST', `/goals/${id}/deposit`, { amount, occurred_on }),
   withdrawAllGoal: (id: string, occurred_on: string) =>
     request<Transfer>('POST', `/goals/${id}/withdraw-all`, { occurred_on }),
+
+  createAccountTransfer: (body: AccountTransferInput) => request<AccountTransfer>('POST', '/account-transfers', body),
+  deleteAccountTransfer: (id: string) => request<void>('DELETE', `/account-transfers/${id}`),
 }

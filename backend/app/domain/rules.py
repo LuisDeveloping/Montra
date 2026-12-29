@@ -1,4 +1,4 @@
-"""Reglas de bloqueo (RN-21, RN-22, RN-31 a RN-35, RN-42, RN-43, RN-47, RF-49).
+"""Reglas de bloqueo (RN-21, RN-22, RN-31 a RN-35, RN-42, RN-43, RN-47, RF-49, RN-62, RN-63).
 
 Funciones puras: reciben saldos actuales y la operación, y lanzan
 BusinessRuleError si la operación no se permite.
@@ -66,10 +66,12 @@ def check_initial_balance_change(current_balance: Decimal, old_initial: Decimal,
         raise BusinessRuleError("negative_balance")
 
 
-def check_account_delete(has_movements: bool, has_savings: bool) -> None:
-    """RN-43 y RN-47."""
+def check_account_delete(has_movements: bool, has_savings: bool, has_account_transfers: bool = False) -> None:
+    """RN-43 (incluye transferencias entre cuentas, v1.1) y RN-47."""
     if has_movements:
         raise BusinessRuleError("account_has_movements")
+    if has_account_transfers:
+        raise BusinessRuleError("account_has_transfers")
     if has_savings:
         raise BusinessRuleError("account_has_savings")
 
@@ -119,3 +121,14 @@ def check_transfer_delete(
     # Un sobre u objetivo eliminado tiene saldo ₡0 y no puede volver a tener dinero.
     if savings_deleted:
         raise BusinessRuleError("savings_deleted")
+
+
+def check_new_account_transfer(from_balance: Decimal, amount: Decimal) -> None:
+    """RN-62: no se transfiere más de lo que tiene la cuenta de origen."""
+    ensure_sufficient(from_balance, amount)
+
+
+def check_account_transfer_delete(to_balance: Decimal, amount: Decimal) -> None:
+    """RN-63: eliminar la transferencia devuelve el dinero al origen; el destino no puede quedar negativo."""
+    if to_balance - amount < ZERO:
+        raise BusinessRuleError("negative_balance")

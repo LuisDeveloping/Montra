@@ -7,6 +7,7 @@ import pytest
 from pydantic import ValidationError
 
 from app.dates import today_cr
+from app.schemas.account_transfers import AccountTransferCreate
 from app.schemas.accounts import AccountCreate, AccountUpdate
 from app.schemas.movements import MovementCreate, MovementUpdate
 from app.schemas.savings import DepositIn, GoalUpdate
@@ -90,3 +91,27 @@ def test_deposit_requires_positive_amount() -> None:
     with pytest.raises(ValidationError):
         DepositIn.model_validate({"amount": "0.00"})
     assert DepositIn.model_validate({"amount": "10000.00"}).occurred_on is None
+
+
+ACC2 = "1b2c3d4e-5f60-4a7b-8c9d-0e1f2a3b4c5d"
+
+
+def test_account_transfer_requires_distinct_accounts_rn61() -> None:
+    with pytest.raises(ValidationError) as info:
+        AccountTransferCreate.model_validate({"from_account_id": ACC, "to_account_id": ACC, "amount": "100.00"})
+    assert info.value.errors()[0]["loc"] == ("to_account_id",)
+    data = AccountTransferCreate.model_validate(
+        {"from_account_id": ACC, "to_account_id": ACC2, "amount": "100.00", "description": "  "}
+    )
+    assert data.description is None and data.occurred_on is None
+
+
+def test_account_transfer_amount_and_date_rules() -> None:
+    base = {"from_account_id": ACC, "to_account_id": ACC2}
+    with pytest.raises(ValidationError):
+        AccountTransferCreate.model_validate({**base, "amount": "0.00"})
+    with pytest.raises(ValidationError):
+        AccountTransferCreate.model_validate({**base, "amount": 100})
+    with pytest.raises(ValidationError):
+        future = (today_cr() + timedelta(days=1)).isoformat()
+        AccountTransferCreate.model_validate({**base, "amount": "100.00", "occurred_on": future})

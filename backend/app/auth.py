@@ -4,6 +4,7 @@ El proyecto firma los tokens con llaves asimétricas: se verifican con las llave
 públicas del endpoint JWKS, sin guardar ningún secreto en el backend.
 """
 
+import logging
 from dataclasses import dataclass
 from typing import Annotated
 from uuid import UUID
@@ -17,6 +18,7 @@ from app.config import get_settings
 from app.errors import UnauthorizedError
 
 _bearer = HTTPBearer(auto_error=False)
+_logger = logging.getLogger("uvicorn.error")
 _jwks_client: PyJWKClient | None = None
 
 
@@ -46,8 +48,11 @@ def decode_token(token: str) -> dict[str, object]:
             options={"require": ["exp", "sub", "aud", "iss"]},
         )
     except (jwt.PyJWTError, ValueError) as exc:
+        # Solo el tipo y el motivo del fallo; nunca el token.
+        _logger.warning("JWT rechazado: %s: %s", type(exc).__name__, exc)
         raise UnauthorizedError() from exc
     if claims.get("role") != "authenticated":
+        _logger.warning("JWT rechazado: el rol no es authenticated")
         raise UnauthorizedError()
     return claims
 

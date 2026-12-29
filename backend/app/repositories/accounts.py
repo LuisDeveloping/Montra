@@ -2,11 +2,11 @@ from datetime import date
 from decimal import Decimal
 from uuid import UUID
 
-from sqlalchemy import case, exists, func, select
+from sqlalchemy import case, exists, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.domain.balances import ZERO
-from app.models import Account, BankCode, Envelope, Goal, Movement, MovementKind, v_account_balances
+from app.models import Account, AccountTransfer, BankCode, Envelope, Goal, Movement, MovementKind, v_account_balances
 
 
 def get(session: Session, user_id: UUID, account_id: UUID, *, lock: bool = False) -> Account | None:
@@ -54,6 +54,17 @@ def month_totals(session: Session, user_id: UUID, start: date, end: date) -> dic
 
 def has_movements(session: Session, user_id: UUID, account_id: UUID) -> bool:
     stmt = select(exists().where(Movement.account_id == account_id, Movement.user_id == user_id))
+    return bool(session.scalar(stmt))
+
+
+def has_account_transfers(session: Session, user_id: UUID, account_id: UUID) -> bool:
+    """RN-43 (v1.1): la cuenta aparece como origen o destino de una transferencia entre cuentas."""
+    stmt = select(
+        exists().where(
+            AccountTransfer.user_id == user_id,
+            or_(AccountTransfer.from_account_id == account_id, AccountTransfer.to_account_id == account_id),
+        )
+    )
     return bool(session.scalar(stmt))
 
 

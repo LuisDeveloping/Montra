@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { BankTag } from '../components/BankTag'
+import { AccountTransferForm } from '../components/AccountTransferForm'
 import { Dialog } from '../components/Dialog'
 import { Guilloche } from '../components/Guilloche'
 import { HistoryList } from '../components/HistoryList'
-import { IconPlus } from '../components/icons'
+import { IconPlus, IconTransfer } from '../components/icons'
 import { MovementForm } from '../components/MovementForm'
 import { EmptyState, ErrorState, LoadingBlock } from '../components/States'
 import { api } from '../lib/api'
@@ -16,6 +17,7 @@ export function SummaryPage() {
   const summary = useApi(() => api.summary(), [])
   const accounts = useApi(() => api.accounts(), [])
   const [dialog, setDialog] = useState<{ accountId?: string } | null>(null)
+  const [transferring, setTransferring] = useState(false)
 
   const month = summary.data ? monthName(summary.data.month.month) : ''
 
@@ -50,9 +52,16 @@ export function SummaryPage() {
               </p>
             </>
           )}
-          <button type="button" className="btn btn-primary mt-7" onClick={() => setDialog({})}>
-            <IconPlus size={17} /> Registrar movimiento
-          </button>
+          <div className="mt-7 flex flex-wrap gap-3">
+            <button type="button" className="btn btn-primary" onClick={() => setDialog({})}>
+              <IconPlus size={17} /> Registrar movimiento
+            </button>
+            {accounts.data && accounts.data.length >= 2 && (
+              <button type="button" className="btn btn-quiet" onClick={() => setTransferring(true)}>
+                <IconTransfer size={17} /> Transferir entre cuentas
+              </button>
+            )}
+          </div>
         </div>
       </section>
 
@@ -115,6 +124,15 @@ export function SummaryPage() {
         description="Ingresos y gastos se registran en una cuenta principal."
       >
         {dialog && <MovementForm defaultAccountId={dialog.accountId} onDone={() => setDialog(null)} />}
+      </Dialog>
+
+      <Dialog
+        open={transferring}
+        onClose={() => setTransferring(false)}
+        title="Transferir entre cuentas"
+        description="Mueve dinero entre la cuenta del BN y la Planilla del BAC."
+      >
+        {transferring && <AccountTransferForm onDone={() => setTransferring(false)} />}
       </Dialog>
     </>
   )

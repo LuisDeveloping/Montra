@@ -4,10 +4,10 @@ from decimal import Decimal
 from uuid import UUID
 
 from sqlalchemy import Integer, String, Text, and_, case, cast, func, literal, null, or_, select, union_all
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, aliased
 
 from app.domain.balances import ZERO
-from app.models import Account, BankCode, Category, Envelope, Goal, Movement, MovementKind, Transfer
+from app.models import Account, AccountTransfer, BankCode, Category, Envelope, Goal, Movement, MovementKind, Transfer
 
 
 def get(session: Session, user_id: UUID, movement_id: UUID, *, lock: bool = False) -> Movement | None:
@@ -45,6 +45,9 @@ class HistoryRow:
     target_id: UUID | None
     target_name: str | None
     closes_goal: bool
+    to_account_id: UUID | None = None
+    to_bank: BankCode | None = None
+    to_account_name: str | None = None
 
 
 def _escape_like(text: str) -> str:
@@ -61,7 +64,12 @@ def history(
     limit: int,
     offset: int,
 ) -> tuple[list[HistoryRow], int]:
-    """Historial unificado de movimientos y transferencias (RF-20 a RF-22, RF-25)."""
+    """Historial unificado de movimientos y transferencias (RF-20 a RF-22, RF-25, RF-62)."""
+    no_to_account = (
+        cast(null(), Account.id.type).label("to_account_id"),
+        cast(null(), Account.bank.type).label("to_bank"),
+        cast(null(), String).label("to_account_name"),
+    )
     m_filters = [Movement.user_id == user_id]
     if type_ in ("income", "expense"):
         m_filters.append(Movement.kind == MovementKind(type_))
@@ -91,6 +99,7 @@ def history(
             cast(null(), Movement.id.type).label("target_id"),
             cast(null(), String).label("target_name"),
             literal(False).label("closes_goal"),
+            *no_to_account,
         )
         .join(Account, Account.id == Movement.account_id)
         .join(Category, Category.id == Movement.category_id)
@@ -124,6 +133,7 @@ def history(
                 func.coalesce(Envelope.id, Goal.id).label("target_id"),
                 func.coalesce(Envelope.name, Goal.name).label("target_name"),
                 Transfer.closes_goal.label("closes_goal"),
+                *no_to_account,
             )
             .outerjoin(Envelope, Envelope.id == Transfer.envelope_id)
             .outerjoin(Goal, Goal.id == Transfer.goal_id)
@@ -131,6 +141,43 @@ def history(
             .where(and_(*t_filters))
         )
         parts.append(transfers_q)
+
+    # Transferencias entre cuentas (v1.1): solo en "Todos"; la búsqueda alcanza su descripción
+    # y el filtro por banco las incluye si el origen o el destino es de ese banco.
+    if type_ == "all":
+        to_account = aliased(Account)
+        at_filters = [AccountTransfer.user_id == user_id]
+        if bank is not None:
+            at_filters.append(or_(Account.bank == bank, to_account.bank == bank))
+        if q:
+            at_filters.append(AccountTransfer.description.ilike(f"%{_escape_like(q)}%", escape="\\"))
+        account_transfers_q = (
+            select(
+                AccountTransfer.id.label("id"),
+                literal("account_transfer", Text).label("type"),
+                Account.id.label("account_id"),
+                Account.bank.label("bank"),
+                Account.name.label("account_name"),
+                AccountTransfer.amount.label("amount"),
+                cast(null(), Integer).label("category_id"),
+                cast(null(), String).label("category_name"),
+                AccountTransfer.description.label("description"),
+                AccountTransfer.occurred_on.label("occurred_on"),
+                AccountTransfer.created_at.label("created_at"),
+                cast(null(), Text).label("direction"),
+                cast(null(), Text).label("target_kind"),
+                cast(null(), Movement.id.type).label("target_id"),
+                cast(null(), String).label("target_name"),
+                literal(False).label("closes_goal"),
+                to_account.id.label("to_account_id"),
+                to_account.bank.label("to_bank"),
+                to_account.name.label("to_account_name"),
+            )
+            .join(Account, Account.id == AccountTransfer.from_account_id)
+            .join(to_account, to_account.id == AccountTransfer.to_account_id)
+            .where(and_(*at_filters))
+        )
+        parts.append(account_transfers_q)
 
     combined = union_all(*parts).subquery() if len(parts) > 1 else parts[0].subquery()
 
@@ -158,6 +205,9 @@ def history(
             target_id=r.target_id,
             target_name=r.target_name,
             closes_goal=r.closes_goal,
+            to_account_id=r.to_account_id,
+            to_bank=r.to_bank,
+            to_account_name=r.to_account_name,
         )
         for r in rows
     ]

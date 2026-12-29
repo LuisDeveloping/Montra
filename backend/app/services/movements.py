@@ -12,6 +12,7 @@ from app.repositories import categories as categories_repo
 from app.repositories import movements as repo
 from app.schemas.movements import (
     AccountRef,
+    AccountTransferInfo,
     CategoryRef,
     HistoryItem,
     HistoryPage,
@@ -144,6 +145,14 @@ def history(
                 target=TransferTarget(kind=r.target_kind, id=r.target_id, name=r.target_name),  # type: ignore[arg-type]
                 closes_goal=r.closes_goal,
             )
+        account = AccountRef(id=r.account_id, bank=r.bank, name=r.account_name)
+        account_transfer = None
+        if r.type == "account_transfer":
+            assert r.to_account_id and r.to_bank and r.to_account_name is not None
+            account_transfer = AccountTransferInfo(
+                from_account=account,
+                to_account=AccountRef(id=r.to_account_id, bank=r.to_bank, name=r.to_account_name),
+            )
         category = (
             CategoryRef(id=r.category_id, name=r.category_name)
             if r.category_id is not None and r.category_name is not None
@@ -153,12 +162,13 @@ def history(
             HistoryItem(
                 id=r.id,
                 type=r.type,  # type: ignore[arg-type]
-                account=AccountRef(id=r.account_id, bank=r.bank, name=r.account_name),
+                account=account,
                 amount=r.amount,
                 category=category,
                 description=r.description,
                 occurred_on=r.occurred_on,
                 transfer=transfer,
+                account_transfer=account_transfer,
             )
         )
     return HistoryPage(items=items, total=total, limit=limit, offset=offset)

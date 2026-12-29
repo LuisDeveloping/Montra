@@ -1,4 +1,4 @@
-"""T-04: reglas de bloqueo (RN-21, RN-22, RN-33, RN-35, RN-42, RN-43, RN-47, RF-49)."""
+"""T-04: reglas de bloqueo (RN-21, RN-22, RN-33, RN-35, RN-42, RN-43, RN-47, RF-49, RN-62, RN-63)."""
 
 from decimal import Decimal as D
 from uuid import uuid4
@@ -115,6 +115,8 @@ def test_account_delete_rules() -> None:
     assert code_of(rules.check_account_delete, True, False) == "account_has_movements"
     assert code_of(rules.check_account_delete, False, True) == "account_has_savings"
     assert code_of(rules.check_account_delete, True, True) == "account_has_movements"
+    assert code_of(rules.check_account_delete, False, True, True) == "account_has_transfers"
+    rules.check_account_delete(False, False, False)
     rules.check_account_delete(False, False)
 
 
@@ -190,3 +192,14 @@ def test_withdrawal_of_deleted_envelope_cannot_be_undone() -> None:
         )
         == "savings_deleted"
     )
+
+
+# --- v1.1: transferencias entre cuentas (RN-62, RN-63) ----------------------------------
+def test_account_transfer_requires_funds_in_origin() -> None:
+    rules.check_new_account_transfer(D("50000"), D("50000"))
+    assert code_of(rules.check_new_account_transfer, D("49999.99"), D("50000")) == "insufficient_balance"
+
+
+def test_deleting_account_transfer_blocked_if_destination_goes_negative() -> None:
+    rules.check_account_transfer_delete(D("50000"), D("50000"))
+    assert code_of(rules.check_account_transfer_delete, D("49999.99"), D("50000")) == "negative_balance"

@@ -1,11 +1,11 @@
-// Tipos de los contratos de API v1 (página 5). Los montos llegan como texto.
+// Tipos de los contratos de API v1.1 (página 5). Los montos llegan como texto.
 
 export type Money = string
 export type Bank = 'BN' | 'BAC'
 export type MovementKind = 'income' | 'expense'
 export type TransferDirection = 'to_savings' | 'from_savings'
 export type GoalStatus = 'active' | 'closed'
-export type HistoryType = 'income' | 'expense' | 'transfer'
+export type HistoryType = 'income' | 'expense' | 'transfer' | 'account_transfer'
 export type HistoryFilter = 'all' | 'income' | 'expense'
 
 export interface Account {
@@ -51,6 +51,17 @@ export interface HistoryItem {
     target: { kind: 'envelope' | 'goal'; id: string; name: string }
     closes_goal: boolean
   } | null
+  /** Solo en type === 'account_transfer' (v1.1): account es el origen. */
+  account_transfer: {
+    from_account: AccountRef
+    to_account: AccountRef
+  } | null
+}
+
+export interface AccountRef {
+  id: string
+  bank: Bank
+  name: string
 }
 
 export interface HistoryPage {
@@ -115,6 +126,24 @@ export interface MovementInput {
   kind: MovementKind
   amount: Money
   category_id: number
+  description?: string | null
+  occurred_on?: string
+}
+
+export interface AccountTransfer {
+  id: string
+  from_account_id: string
+  to_account_id: string
+  amount: Money
+  description: string | null
+  occurred_on: string
+  created_at: string
+}
+
+export interface AccountTransferInput {
+  from_account_id: string
+  to_account_id: string
+  amount: Money
   description?: string | null
   occurred_on?: string
 }
